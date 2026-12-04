@@ -12,27 +12,29 @@ import { StudentProfile } from "@/types/orbit";
 
 export default function SettingsPage() {
   const { state, updateProfile, resetDemoWorkspace } = useOrbit();
-  const [fullName, setFullName] = React.useState(state.profile.fullName);
-  const [educationLevel, setEducationLevel] = React.useState(
-    state.profile.educationLevel
-  );
-  const [currentClassOrDegree, setCurrentClassOrDegree] = React.useState(
-    state.profile.currentClassOrDegree
-  );
-  const [academicStream, setAcademicStream] = React.useState(
-    state.profile.academicStream
-  );
-  const [location, setLocation] = React.useState(state.profile.location);
-  const [weeklyStudyHours, setWeeklyStudyHours] = React.useState(
-    state.profile.weeklyStudyHours
-  );
-  const [interests, setInterests] = React.useState(
-    state.profile.interests.join(", ")
-  );
-  const [careerAspirations, setCareerAspirations] = React.useState(
-    state.profile.careerAspirations
-  );
+  const [draft, setDraft] = React.useState<{
+    fullName?: string;
+    educationLevel?: StudentProfile["educationLevel"];
+    currentClassOrDegree?: string;
+    academicStream?: string;
+    location?: string;
+    weeklyStudyHours?: number;
+    interests?: string;
+    careerAspirations?: string;
+  }>({});
   const [savedNotice, setSavedNotice] = React.useState(false);
+
+  const fullName = draft.fullName ?? state.profile.fullName;
+  const educationLevel = draft.educationLevel ?? state.profile.educationLevel;
+  const currentClassOrDegree =
+    draft.currentClassOrDegree ?? state.profile.currentClassOrDegree;
+  const academicStream = draft.academicStream ?? state.profile.academicStream;
+  const location = draft.location ?? state.profile.location;
+  const weeklyStudyHours =
+    draft.weeklyStudyHours ?? state.profile.weeklyStudyHours;
+  const interests = draft.interests ?? state.profile.interests.join(", ");
+  const careerAspirations =
+    draft.careerAspirations ?? state.profile.careerAspirations;
 
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
@@ -49,6 +51,7 @@ export default function SettingsPage() {
         .filter(Boolean),
       careerAspirations,
     });
+    setDraft({});
     setSavedNotice(true);
     setTimeout(() => setSavedNotice(false), 3000);
   };
@@ -88,7 +91,9 @@ export default function SettingsPage() {
                 </label>
                 <Input
                   value={fullName}
-                  onChange={(e) => setFullName(e.target.value)}
+                  onChange={(e) =>
+                    setDraft((d) => ({ ...d, fullName: e.target.value }))
+                  }
                 />
               </div>
               <div>
@@ -97,7 +102,9 @@ export default function SettingsPage() {
                 </label>
                 <Input
                   value={location}
-                  onChange={(e) => setLocation(e.target.value)}
+                  onChange={(e) =>
+                    setDraft((d) => ({ ...d, location: e.target.value }))
+                  }
                 />
               </div>
               <div>
@@ -107,9 +114,10 @@ export default function SettingsPage() {
                 <Select
                   value={educationLevel}
                   onChange={(e) =>
-                    setEducationLevel(
-                      e.target.value as StudentProfile["educationLevel"]
-                    )
+                    setDraft((d) => ({
+                      ...d,
+                      educationLevel: e.target.value as StudentProfile["educationLevel"],
+                    }))
                   }
                 >
                   <option value="Class 10">Class 10</option>
@@ -128,7 +136,12 @@ export default function SettingsPage() {
                 </label>
                 <Input
                   value={currentClassOrDegree}
-                  onChange={(e) => setCurrentClassOrDegree(e.target.value)}
+                  onChange={(e) =>
+                    setDraft((d) => ({
+                      ...d,
+                      currentClassOrDegree: e.target.value,
+                    }))
+                  }
                 />
               </div>
               <div>
@@ -137,7 +150,9 @@ export default function SettingsPage() {
                 </label>
                 <Input
                   value={academicStream}
-                  onChange={(e) => setAcademicStream(e.target.value)}
+                  onChange={(e) =>
+                    setDraft((d) => ({ ...d, academicStream: e.target.value }))
+                  }
                 />
               </div>
               <div>
@@ -149,7 +164,12 @@ export default function SettingsPage() {
                   min={2}
                   max={60}
                   value={weeklyStudyHours}
-                  onChange={(e) => setWeeklyStudyHours(Number(e.target.value))}
+                  onChange={(e) =>
+                    setDraft((d) => ({
+                      ...d,
+                      weeklyStudyHours: Number(e.target.value),
+                    }))
+                  }
                 />
               </div>
             </div>
@@ -160,7 +180,9 @@ export default function SettingsPage() {
               </label>
               <Input
                 value={interests}
-                onChange={(e) => setInterests(e.target.value)}
+                onChange={(e) =>
+                  setDraft((d) => ({ ...d, interests: e.target.value }))
+                }
               />
             </div>
 
@@ -170,7 +192,9 @@ export default function SettingsPage() {
               </label>
               <Textarea
                 value={careerAspirations}
-                onChange={(e) => setCareerAspirations(e.target.value)}
+                onChange={(e) =>
+                  setDraft((d) => ({ ...d, careerAspirations: e.target.value }))
+                }
               />
             </div>
 

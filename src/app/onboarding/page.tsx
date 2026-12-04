@@ -48,7 +48,7 @@ const STEPS = [
 
 export default function OnboardingPage() {
   const router = useRouter();
-  const { state, updateProfile, confirmGoalChange } = useOrbit();
+  const { state, hydrated, updateProfile, confirmGoalChange } = useOrbit();
   const [step, setStep] = React.useState(0);
 
   const form = useForm<OnboardingValues>({
@@ -68,6 +68,24 @@ export default function OnboardingPage() {
       weeklyStudyHours: state.profile.weeklyStudyHours || 10,
     },
   });
+
+  React.useEffect(() => {
+    if (!hydrated) return;
+    form.reset({
+      fullName: state.profile.fullName || "",
+      ageRange: state.profile.ageRange || "15-17",
+      educationLevel: state.profile.educationLevel || "Class 10",
+      currentClassOrDegree: state.profile.currentClassOrDegree || "Class 10 (TS SSC)",
+      academicStream: state.profile.academicStream || "Foundation — Science & Mathematics",
+      location: state.profile.location || "Hyderabad, Telangana",
+      interestsText: state.profile.interests.join(", "),
+      favoriteSubjectsText: state.profile.favoriteSubjects.join(", "),
+      existingSkillsText: state.profile.existingSkills.join(", "),
+      careerAspirations: state.profile.careerAspirations || "",
+      primaryCareerGoalId: state.profile.primaryCareerGoalId || "artificial-intelligence",
+      weeklyStudyHours: state.profile.weeklyStudyHours || 10,
+    });
+  }, [hydrated, state.profile.id, form, state.profile]);
 
   const stepFields: (keyof OnboardingValues)[][] = [
     ["fullName", "ageRange", "location"],

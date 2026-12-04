@@ -154,6 +154,18 @@ export function OrbitProvider({ children }: { children: React.ReactNode }) {
             const loaded = await loadWorkspaceFromSupabase(supabase, session.user);
             if (loaded) {
               setState(loaded);
+            } else {
+              const metaName =
+                (session.user.user_metadata?.full_name as string | undefined) ||
+                session.user.email?.split("@")[0] ||
+                "Student";
+              setState(
+                createStarterUserState(
+                  session.user.id,
+                  session.user.email ?? "",
+                  metaName
+                )
+              );
             }
           } else if (event === "SIGNED_OUT") {
             authUserIdRef.current = null;
@@ -229,19 +241,24 @@ export function OrbitProvider({ children }: { children: React.ReactNode }) {
 
   const updateProfile = React.useCallback(
     (patch: Partial<StudentProfile>) => {
-      setState((prev) => {
-        const nextProfile = { ...prev.profile, ...patch };
-        const supabase = getSupabaseSyncClient();
-        if (supabase && authUserIdRef.current && !nextProfile.isDemoMode) {
-          void syncProfileToSupabase(
-            supabase,
-            authUserIdRef.current,
-            nextProfile,
-            prev.savedResourceIds
-          );
-        }
-        return { ...prev, profile: nextProfile };
-      });
+      const nextProfile: StudentProfile = {
+        ...stateRef.current.profile,
+        ...patch,
+      };
+      setState((prev) => ({
+        ...prev,
+        profile: { ...prev.profile, ...patch },
+      }));
+
+      const supabase = getSupabaseSyncClient();
+      if (supabase && authUserIdRef.current && !nextProfile.isDemoMode) {
+        void syncProfileToSupabase(
+          supabase,
+          authUserIdRef.current,
+          nextProfile,
+          stateRef.current.savedResourceIds
+        );
+      }
     },
     [getSupabaseSyncClient]
   );
@@ -307,8 +324,8 @@ export function OrbitProvider({ children }: { children: React.ReactNode }) {
               idx === 0
                 ? "Foundation"
                 : idx === 1
-                ? "Core Mastery"
-                : "Applied Projects",
+                  ? "Core Mastery"
+                  : "Applied Projects",
             weekNumber: idx + 1,
             estimatedHours: Math.min(
               6,

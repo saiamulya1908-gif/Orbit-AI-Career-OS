@@ -15,7 +15,7 @@ function LoginFormContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const nextPath = searchParams.get("next") || "/dashboard";
-  const { enterDemoMode, exitDemoMode, updateProfile } = useOrbit();
+  const { enterDemoMode, exitDemoMode } = useOrbit();
 
   const [email, setEmail] = React.useState("");
   const [password, setPassword] = React.useState("");
@@ -48,12 +48,6 @@ function LoginFormContent() {
 
       if (data.user) {
         await exitDemoMode();
-        updateProfile({
-          id: data.user.id,
-          email: data.user.email ?? email,
-          fullName: (data.user.user_metadata?.full_name as string) || "Student",
-          isDemoMode: false,
-        });
       }
       router.push(nextPath);
       router.refresh();
