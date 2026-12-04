@@ -541,6 +541,36 @@ export async function ensureRoadmapId(
   return created?.id ?? null;
 }
 
+export async function syncRoadmapTasksBatchToSupabase(
+  supabase: SupabaseClient,
+  userId: string,
+  careerPathId: string,
+  weeklyHours: number,
+  tasks: LearningTask[]
+) {
+  if (tasks.length === 0) return;
+  const roadmapId = await ensureRoadmapId(supabase, userId, careerPathId, weeklyHours);
+  if (!roadmapId) return;
+
+  await supabase.from("learning_tasks").upsert(
+    tasks.map((task) => ({
+      id: isUuid(task.id) ? task.id : createUuid(),
+      roadmap_id: roadmapId,
+      user_id: userId,
+      title: task.title,
+      description: task.description,
+      phase: task.phase,
+      week_number: task.weekNumber,
+      estimated_hours: task.estimatedHours,
+      task_type: task.taskType,
+      resource_title: task.resourceTitle ?? null,
+      resource_url: task.resourceUrl ?? null,
+      completed: task.completed,
+      due_date: task.dueDate || null,
+    }))
+  );
+}
+
 export async function syncRoadmapTaskInsert(
   supabase: SupabaseClient,
   userId: string,
@@ -548,23 +578,13 @@ export async function syncRoadmapTaskInsert(
   weeklyHours: number,
   task: LearningTask
 ) {
-  const roadmapId = await ensureRoadmapId(supabase, userId, careerPathId, weeklyHours);
-  if (!roadmapId) return;
-  await supabase.from("learning_tasks").upsert({
-    id: isUuid(task.id) ? task.id : createUuid(),
-    roadmap_id: roadmapId,
-    user_id: userId,
-    title: task.title,
-    description: task.description,
-    phase: task.phase,
-    week_number: task.weekNumber,
-    estimated_hours: task.estimatedHours,
-    task_type: task.taskType,
-    resource_title: task.resourceTitle ?? null,
-    resource_url: task.resourceUrl ?? null,
-    completed: task.completed,
-    due_date: task.dueDate || null,
-  });
+  await syncRoadmapTasksBatchToSupabase(
+    supabase,
+    userId,
+    careerPathId,
+    weeklyHours,
+    [task]
+  );
 }
 
 export async function syncProjectToSupabase(

@@ -63,6 +63,15 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
   const [passportOpen, setPassportOpen] = React.useState(false);
   const [notifOpen, setNotifOpen] = React.useState(false);
 
+  React.useEffect(() => {
+    if (!mobileOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMobileOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [mobileOpen]);
+
   const unreadCount = state.notifications.filter((n) => !n.read).length;
   const activeCareer = getCareerById(state.profile.primaryCareerGoalId);
   const readiness = calculateEmployabilityReadiness(state);
@@ -176,7 +185,12 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
 
       {/* Mobile Drawer */}
       {mobileOpen && (
-        <div className="fixed inset-0 z-50 lg:hidden flex">
+        <div
+          className="fixed inset-0 z-50 lg:hidden flex"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Mobile navigation"
+        >
           <div
             className="fixed inset-0 bg-black/75"
             onClick={() => setMobileOpen(false)}
@@ -240,6 +254,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
               type="button"
               onClick={() => setMobileOpen(true)}
               aria-label="Open menu"
+              aria-expanded={mobileOpen}
               className="rounded-lg border border-white/10 p-2 text-[#B8B6B0] lg:hidden cursor-pointer"
             >
               <Menu className="h-4 w-4" />

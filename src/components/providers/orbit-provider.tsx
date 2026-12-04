@@ -33,6 +33,7 @@ import {
   syncProjectToSupabase,
   syncResumeToSupabase,
   syncRoadmapTaskInsert,
+  syncRoadmapTasksBatchToSupabase,
   syncSkillsToSupabase,
 } from "@/lib/supabase/sync";
 
@@ -77,6 +78,7 @@ export function OrbitProvider({ children }: { children: React.ReactNode }) {
   );
   const [hydrated, setHydrated] = React.useState(false);
   const authUserIdRef = React.useRef<string | null>(null);
+  const loadedUserIdRef = React.useRef<string | null>(null);
   const stateRef = React.useRef(state);
 
   React.useEffect(() => {
@@ -100,6 +102,7 @@ export function OrbitProvider({ children }: { children: React.ReactNode }) {
 
           if (user && !cancelled) {
             authUserIdRef.current = user.id;
+            loadedUserIdRef.current = user.id;
             const loaded = await loadWorkspaceFromSupabase(supabase, user);
             if (!cancelled) {
               if (loaded) {
@@ -144,12 +147,17 @@ export function OrbitProvider({ children }: { children: React.ReactNode }) {
         const { data } = supabase.auth.onAuthStateChange(async (event, session) => {
           if (event === "SIGNED_IN" && session?.user) {
             authUserIdRef.current = session.user.id;
+            if (loadedUserIdRef.current === session.user.id) {
+              return;
+            }
+            loadedUserIdRef.current = session.user.id;
             const loaded = await loadWorkspaceFromSupabase(supabase, session.user);
             if (loaded) {
               setState(loaded);
             }
           } else if (event === "SIGNED_OUT") {
             authUserIdRef.current = null;
+            loadedUserIdRef.current = null;
           }
         });
         subscription = data.subscription;
@@ -164,13 +172,23 @@ export function OrbitProvider({ children }: { children: React.ReactNode }) {
 
   React.useEffect(() => {
     if (!hydrated) return;
-    if (state.profile.isDemoMode || !authUserIdRef.current) {
+    if (!state.profile.isDemoMode && authUserIdRef.current) return;
+
+    const persistToStorage = () => {
       try {
-        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(stateRef.current));
       } catch {
         // Ignore storage quota errors gracefully
       }
-    }
+    };
+
+    const timer = window.setTimeout(persistToStorage, 300);
+    window.addEventListener("beforeunload", persistToStorage);
+
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("beforeunload", persistToStorage);
+    };
   }, [state, hydrated]);
 
   const getSupabaseSyncClient = React.useCallback(() => {
@@ -181,6 +199,7 @@ export function OrbitProvider({ children }: { children: React.ReactNode }) {
 
   const enterDemoMode = React.useCallback(async () => {
     authUserIdRef.current = null;
+    loadedUserIdRef.current = null;
     await fetch("/api/demo", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -313,15 +332,13 @@ export function OrbitProvider({ children }: { children: React.ReactNode }) {
           const uid = authUserIdRef.current;
           void syncProfileToSupabase(supabase, uid, nextProfile, prev.savedResourceIds);
           void syncSkillsToSupabase(supabase, uid, mergedSkills);
-          for (const t of generatedTasks) {
-            void syncRoadmapTaskInsert(
-              supabase,
-              uid,
-              target.id,
-              nextProfile.weeklyStudyHours,
-              t
-            );
-          }
+          void syncRoadmapTasksBatchToSupabase(
+            supabase,
+            uid,
+            target.id,
+            nextProfile.weeklyStudyHours,
+            generatedTasks
+          );
         }
 
         return {
@@ -411,14 +428,13 @@ export function OrbitProvider({ children }: { children: React.ReactNode }) {
 
       const supabase = getSupabaseSyncClient();
       if (supabase && authUserIdRef.current) {
-        const uid = authUserIdRef.current;
-        for (const t of updated) {
-          void supabase
-            .from("learning_tasks")
-            .update({ week_number: t.weekNumber, due_date: t.dueDate })
-            .eq("id", t.id)
-            .eq("user_id", uid);
-        }
+        void syncRoadmapTasksBatchToSupabase(
+          supabase,
+          authUserIdRef.current,
+          prev.profile.primaryCareerGoalId,
+          prev.profile.weeklyStudyHours,
+          updated
+        );
       }
 
       return {

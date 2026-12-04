@@ -160,10 +160,11 @@ export default function RoadmapPage() {
               className="grid gap-3 sm:grid-cols-12 items-end"
             >
               <div className="sm:col-span-6">
-                <label className="mb-1 block text-xs text-[#B8B6B0]">
+                <label htmlFor="roadmap-task-title" className="mb-1 block text-xs text-[#B8B6B0]">
                   Task Title
                 </label>
                 <Input
+                  id="roadmap-task-title"
                   value={newTitle}
                   onChange={(e) => setNewTitle(e.target.value)}
                   placeholder="e.g., Practice 10 probability word problems"
@@ -171,10 +172,11 @@ export default function RoadmapPage() {
                 />
               </div>
               <div className="sm:col-span-3">
-                <label className="mb-1 block text-xs text-[#B8B6B0]">
+                <label htmlFor="roadmap-task-phase" className="mb-1 block text-xs text-[#B8B6B0]">
                   Phase
                 </label>
                 <Select
+                  id="roadmap-task-phase"
                   value={newPhase}
                   onChange={(e) =>
                     setNewPhase(e.target.value as LearningTask["phase"])
@@ -186,10 +188,11 @@ export default function RoadmapPage() {
                 </Select>
               </div>
               <div className="sm:col-span-1">
-                <label className="mb-1 block text-xs text-[#B8B6B0]">
+                <label htmlFor="roadmap-task-hours" className="mb-1 block text-xs text-[#B8B6B0]">
                   Hrs
                 </label>
                 <Input
+                  id="roadmap-task-hours"
                   type="number"
                   min={0.5}
                   max={12}

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { checkRateLimit } from "@/lib/ai/rate-limit";
 import { generateOrbitChatResponse } from "@/lib/ai/gemini-service";
+import { agentContextSchema } from "@/lib/ai/schemas";
 
 const chatSchema = z.object({
   message: z.string().min(1).max(2000),
@@ -13,33 +14,7 @@ const chatSchema = z.object({
       })
     )
     .default([]),
-  context: z.object({
-    fullName: z.string(),
-    educationLevel: z.string(),
-    currentClassOrDegree: z.string(),
-    location: z.string(),
-    primaryCareerGoalId: z.string(),
-    weeklyStudyHours: z.number(),
-    learningStreakDays: z.number(),
-    interests: z.array(z.string()),
-    skills: z.array(
-      z.object({
-        name: z.string(),
-        proficiency: z.number(),
-        targetProficiency: z.number(),
-      })
-    ),
-    projects: z.array(
-      z.object({
-        title: z.string(),
-        status: z.string(),
-        techStack: z.array(z.string()),
-      })
-    ),
-    roadmapPendingCount: z.number(),
-    roadmapCompletedCount: z.number(),
-    topTraits: z.array(z.string()).optional(),
-  }),
+  context: agentContextSchema,
 });
 
 export async function POST(request: Request) {

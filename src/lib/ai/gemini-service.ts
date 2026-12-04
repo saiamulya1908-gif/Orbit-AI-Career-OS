@@ -53,6 +53,7 @@ async function callGeminiWithTimeout(
   let quotaExhausted = false;
 
   for (const model of MODEL_CANDIDATES) {
+    let timeoutId: ReturnType<typeof setTimeout> | undefined;
     try {
       const callPromise = ai.models.generateContent({
         model,
@@ -68,9 +69,12 @@ async function callGeminiWithTimeout(
         },
       });
 
-      const timeoutPromise = new Promise<never>((_, reject) =>
-        setTimeout(() => reject(new Error("Gemini request timed out")), timeoutMs)
-      );
+      const timeoutPromise = new Promise<never>((_, reject) => {
+        timeoutId = setTimeout(
+          () => reject(new Error("Gemini request timed out")),
+          timeoutMs
+        );
+      });
 
       const response = await Promise.race([callPromise, timeoutPromise]);
       if (response.text) {
@@ -82,6 +86,10 @@ async function callGeminiWithTimeout(
         break;
       }
       // Try next candidate model on 404/503/transient failure
+    } finally {
+      if (timeoutId !== undefined) {
+        clearTimeout(timeoutId);
+      }
     }
   }
 

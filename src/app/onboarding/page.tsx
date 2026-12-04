@@ -152,10 +152,10 @@ export default function OnboardingPage() {
                 </p>
               </div>
               <div>
-                <label className="mb-1.5 block text-xs text-[#B8B6B0]">
+                <label htmlFor="onb-fullname" className="mb-1.5 block text-xs text-[#B8B6B0]">
                   Student Name
                 </label>
-                <Input {...form.register("fullName")} placeholder="Aarav Reddy" />
+                <Input id="onb-fullname" {...form.register("fullName")} placeholder="Aarav Reddy" />
                 {form.formState.errors.fullName && (
                   <p className="mt-1 text-xs text-[#A99B83]">
                     {form.formState.errors.fullName.message}
@@ -164,10 +164,10 @@ export default function OnboardingPage() {
               </div>
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1.5 block text-xs text-[#B8B6B0]">
+                  <label htmlFor="onb-agerange" className="mb-1.5 block text-xs text-[#B8B6B0]">
                     Age Range
                   </label>
-                  <Select {...form.register("ageRange")}>
+                  <Select id="onb-agerange" {...form.register("ageRange")}>
                     <option value="13-15">13–15</option>
                     <option value="15-17">15–17</option>
                     <option value="18-20">18–20</option>
@@ -176,10 +176,11 @@ export default function OnboardingPage() {
                   </Select>
                 </div>
                 <div>
-                  <label className="mb-1.5 block text-xs text-[#B8B6B0]">
+                  <label htmlFor="onb-location" className="mb-1.5 block text-xs text-[#B8B6B0]">
                     Location (City / State)
                   </label>
                   <Input
+                    id="onb-location"
                     {...form.register("location")}
                     placeholder="Hyderabad, Telangana"
                   />
@@ -199,10 +200,10 @@ export default function OnboardingPage() {
                 </p>
               </div>
               <div>
-                <label className="mb-1.5 block text-xs text-[#B8B6B0]">
+                <label htmlFor="onb-education" className="mb-1.5 block text-xs text-[#B8B6B0]">
                   Education Level
                 </label>
-                <Select {...form.register("educationLevel")}>
+                <Select id="onb-education" {...form.register("educationLevel")}>
                   <option value="Class 10">Class 10</option>
                   <option value="Intermediate">Intermediate (TSBIE / 10+2)</option>
                   <option value="Polytechnic">Polytechnic (TS POLYCET)</option>
@@ -214,19 +215,21 @@ export default function OnboardingPage() {
                 </Select>
               </div>
               <div>
-                <label className="mb-1.5 block text-xs text-[#B8B6B0]">
+                <label htmlFor="onb-class" className="mb-1.5 block text-xs text-[#B8B6B0]">
                   Current Class or Degree
                 </label>
                 <Input
+                  id="onb-class"
                   {...form.register("currentClassOrDegree")}
                   placeholder="e.g., Class 10 (TS SSC) or B.Tech 2nd Year CSE"
                 />
               </div>
               <div>
-                <label className="mb-1.5 block text-xs text-[#B8B6B0]">
+                <label htmlFor="onb-stream" className="mb-1.5 block text-xs text-[#B8B6B0]">
                   Academic Stream
                 </label>
                 <Input
+                  id="onb-stream"
                   {...form.register("academicStream")}
                   placeholder="e.g., MPC, BiPC, MEC, Computer Science"
                 />
@@ -245,28 +248,31 @@ export default function OnboardingPage() {
                 </p>
               </div>
               <div>
-                <label className="mb-1.5 block text-xs text-[#B8B6B0]">
+                <label htmlFor="onb-interests" className="mb-1.5 block text-xs text-[#B8B6B0]">
                   Interests
                 </label>
                 <Input
+                  id="onb-interests"
                   {...form.register("interestsText")}
                   placeholder="Technology, Artificial Intelligence, Robotics, Design"
                 />
               </div>
               <div>
-                <label className="mb-1.5 block text-xs text-[#B8B6B0]">
+                <label htmlFor="onb-subjects" className="mb-1.5 block text-xs text-[#B8B6B0]">
                   Favorite Subjects
                 </label>
                 <Input
+                  id="onb-subjects"
                   {...form.register("favoriteSubjectsText")}
                   placeholder="Mathematics, Physics, Computer Applications"
                 />
               </div>
               <div>
-                <label className="mb-1.5 block text-xs text-[#B8B6B0]">
+                <label htmlFor="onb-skills" className="mb-1.5 block text-xs text-[#B8B6B0]">
                   Existing Skills
                 </label>
                 <Input
+                  id="onb-skills"
                   {...form.register("existingSkillsText")}
                   placeholder="Python Programming, HTML & CSS, Algebra"
                 />
@@ -285,10 +291,10 @@ export default function OnboardingPage() {
                 </p>
               </div>
               <div>
-                <label className="mb-1.5 block text-xs text-[#B8B6B0]">
+                <label htmlFor="onb-goal" className="mb-1.5 block text-xs text-[#B8B6B0]">
                   Primary Career Direction to Explore
                 </label>
-                <Select {...form.register("primaryCareerGoalId")}>
+                <Select id="onb-goal" {...form.register("primaryCareerGoalId")}>
                   {CAREER_CATALOG.map((c) => (
                     <option key={c.id} value={c.id}>
                       {c.title} — {c.domain}
@@ -297,19 +303,21 @@ export default function OnboardingPage() {
                 </Select>
               </div>
               <div>
-                <label className="mb-1.5 block text-xs text-[#B8B6B0]">
+                <label htmlFor="onb-aspirations" className="mb-1.5 block text-xs text-[#B8B6B0]">
                   Career Aspirations
                 </label>
                 <Textarea
+                  id="onb-aspirations"
                   {...form.register("careerAspirations")}
                   placeholder="Describe what problems you want to work on or decisions you're weighing..."
                 />
               </div>
               <div>
-                <label className="mb-1.5 block text-xs text-[#B8B6B0]">
+                <label htmlFor="onb-hours" className="mb-1.5 block text-xs text-[#B8B6B0]">
                   Available Weekly Study Hours (beyond school/college)
                 </label>
                 <Input
+                  id="onb-hours"
                   type="number"
                   min={2}
                   max={60}
