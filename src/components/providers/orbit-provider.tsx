@@ -52,6 +52,7 @@ interface OrbitContextValue {
   toggleRoadmapTask: (taskId: string) => void;
   recalculateSchedule: () => number;
   addRoadmapTask: (task: Omit<LearningTask, "id" | "completed">) => void;
+  addRoadmapTasksBatch: (tasks: Omit<LearningTask, "id" | "completed">[]) => void;
   updateSkillProficiency: (skillName: string, proficiency: number) => void;
   toggleSavedResource: (resourceId: string) => void;
   addStudyNote: (note: Omit<StudyNote, "id" | "updatedAt">) => void;
@@ -474,6 +475,32 @@ export function OrbitProvider({ children }: { children: React.ReactNode }) {
     return countRescheduled;
   }, [getSupabaseSyncClient]);
 
+  const addRoadmapTasksBatch = React.useCallback(
+    (tasks: Omit<LearningTask, "id" | "completed">[]) => {
+      if (tasks.length === 0) return;
+      const created: LearningTask[] = tasks.map((t) => ({
+        ...t,
+        id: createUuid(),
+        completed: false,
+      }));
+      setState((prev) => ({
+        ...prev,
+        roadmapTasks: [...created, ...prev.roadmapTasks],
+      }));
+      const supabase = getSupabaseSyncClient();
+      if (supabase && authUserIdRef.current) {
+        void syncRoadmapTasksBatchToSupabase(
+          supabase,
+          authUserIdRef.current,
+          stateRef.current.profile.primaryCareerGoalId,
+          stateRef.current.profile.weeklyStudyHours,
+          created
+        );
+      }
+    },
+    [getSupabaseSyncClient]
+  );
+
   const addRoadmapTask = React.useCallback(
     (task: Omit<LearningTask, "id" | "completed">) => {
       const newTask: LearningTask = {
@@ -851,6 +878,7 @@ export function OrbitProvider({ children }: { children: React.ReactNode }) {
       toggleRoadmapTask,
       recalculateSchedule,
       addRoadmapTask,
+      addRoadmapTasksBatch,
       updateSkillProficiency,
       toggleSavedResource,
       addStudyNote,
@@ -880,6 +908,7 @@ export function OrbitProvider({ children }: { children: React.ReactNode }) {
       toggleRoadmapTask,
       recalculateSchedule,
       addRoadmapTask,
+      addRoadmapTasksBatch,
       updateSkillProficiency,
       toggleSavedResource,
       addStudyNote,

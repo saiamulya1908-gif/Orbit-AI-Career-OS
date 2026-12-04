@@ -572,22 +572,54 @@ export async function generatePersonalizedRoadmap(
   const ai = getGeminiClient();
   let quotaExhausted = false;
 
+  const skillGaps = ctx.skills
+    .filter((s) => s.proficiency < s.targetProficiency)
+    .sort(
+      (a, b) =>
+        b.targetProficiency - b.proficiency - (a.targetProficiency - a.proficiency)
+    );
+
+  const prereqSummary = career.requiredSkills
+    .map((req) => {
+      const prereqNames = req.prerequisites
+        .map((pid) => career.requiredSkills.find((r) => r.id === pid)?.name ?? pid)
+        .join(", ");
+      return prereqNames
+        ? `${req.name} (requires: ${prereqNames})`
+        : req.name;
+    })
+    .join("; ");
+
   if (ai) {
     const res = await callGeminiWithTimeout(ai, {
-      contents: `Create a personalized 4-task learning roadmap for:
+      contents: `Create a personalized 4-task learning sprint for:
 - Student: ${ctx.fullName}, ${ctx.currentClassOrDegree} (${ctx.location})
 - Target Career: ${career.title}
-- Weekly Budget: ${ctx.weeklyStudyHours} hrs/week
-- Current Skills: ${ctx.skills.map((s) => `${s.name} (${s.proficiency}/${s.targetProficiency}%)`).join(", ")}
+- Weekly Study Budget: ${ctx.weeklyStudyHours} hrs/week (do NOT exceed this weekly budget per weekNumber)
+- Existing Progress: ${ctx.roadmapCompletedCount} completed, ${ctx.roadmapPendingCount} pending tasks
+- Top Skill Gaps: ${
+        skillGaps.length > 0
+          ? skillGaps
+              .map(
+                (s) =>
+                  `${s.name} (${s.proficiency}% -> ${s.targetProficiency}%, gap ${
+                    s.targetProficiency - s.proficiency
+                  }%)`
+              )
+              .join("; ")
+          : "No recorded skill deficits yet — focus on core prerequisites"
+      }
+- Roadmap Prerequisites: ${prereqSummary}
 
 Return strict JSON:
 {
-  "summary": "1-2 sentence rationale explaining how this plan bridges their biggest skill gaps",
+  "summary": "1-2 sentence rationale explaining how this sprint bridges their top skill gaps and prerequisites within ${ctx.weeklyStudyHours} hrs/week",
   "tasks": [
     {
       "title": "Concise actionable task title",
       "description": "1-2 sentence practical instruction",
-      "phase": "Foundation" | "Core Mastery" | "Applied Projects" | "Career Readiness",
+      "phase": "Foundation" | "Core Mastery" | "Applied Projects" | "Launch Readiness",
+      "priority": "High" | "Medium" | "Normal",
       "weekNumber": 1,
       "estimatedHours": 3,
       "taskType": "concept" | "practice" | "challenge" | "project" | "reading"
@@ -605,7 +637,8 @@ Return strict JSON:
         tasks?: {
           title: string;
           description: string;
-          phase: "Foundation" | "Core Mastery" | "Applied Projects" | "Career Readiness";
+          phase: "Foundation" | "Core Mastery" | "Applied Projects" | "Launch Readiness";
+          priority?: "High" | "Medium" | "Normal";
           weekNumber: number;
           estimatedHours: number;
           taskType: "concept" | "practice" | "challenge" | "project" | "reading";
@@ -616,20 +649,42 @@ Return strict JSON:
         return {
           provider: "gemini" as const,
           quotaExhausted: false,
-          summary: parsed.summary ?? `Personalized roadmap for ${career.title}.`,
-          tasks: parsed.tasks.slice(0, 6),
+          summary: parsed.summary ?? `Personalized sprint for ${career.title}.`,
+          tasks: parsed.tasks.slice(0, 6).map((t, idx) => ({
+            ...t,
+            priority: t.priority ?? (idx === 0 ? "High" : idx < 3 ? "Medium" : "Normal"),
+            weekNumber: Math.max(1, Number(t.weekNumber) || idx + 1),
+            estimatedHours: Math.max(
+              1,
+              Math.min(ctx.weeklyStudyHours, Number(t.estimatedHours) || 2)
+            ),
+          })),
         };
       }
     }
   }
 
+  const topGap = skillGaps[0];
+  const hoursPerTask = Math.min(
+    6,
+    Math.max(2, Math.round(ctx.weeklyStudyHours * 0.4))
+  );
+
   return {
     provider: "fallback" as const,
     quotaExhausted,
-    summary: `Structured 4-stage learning sprint calibrated to ${ctx.weeklyStudyHours} hrs/week for ${career.title}.`,
+    summary: topGap
+      ? `Calibrated ${ctx.weeklyStudyHours} hrs/week sprint prioritizing your largest gap (${topGap.name}: ${topGap.proficiency}% → ${topGap.targetProficiency}%) and ${career.title} prerequisites.`
+      : `Structured 4-stage learning sprint calibrated to ${ctx.weeklyStudyHours} hrs/week for ${career.title}.`,
     tasks: career.timelineMilestones.map((m, idx) => ({
-      title: `${career.title}: ${m.milestone}`,
-      description: m.focus,
+      title:
+        idx === 0 && topGap
+          ? `Bridge ${topGap.name} Gap (${topGap.proficiency}% → ${topGap.targetProficiency}%)`
+          : `${career.title}: ${m.milestone}`,
+      description:
+        idx === 0 && topGap
+          ? `Close your ${topGap.targetProficiency - topGap.proficiency}% gap in ${topGap.name} before advancing to dependent milestones. ${m.focus}`
+          : m.focus,
       phase: (idx === 0
         ? "Foundation"
         : idx === 1
@@ -638,9 +693,13 @@ Return strict JSON:
         | "Foundation"
         | "Core Mastery"
         | "Applied Projects"
-        | "Career Readiness",
+        | "Launch Readiness",
+      priority: (idx === 0 ? "High" : idx === 1 ? "Medium" : "Normal") as
+        | "High"
+        | "Medium"
+        | "Normal",
       weekNumber: idx + 1,
-      estimatedHours: Math.min(6, Math.max(2, Math.round(ctx.weeklyStudyHours * 0.4))),
+      estimatedHours: hoursPerTask,
       taskType: (idx === 2 ? "project" : "concept") as
         | "concept"
         | "practice"
